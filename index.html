@@ -341,7 +341,7 @@ input[type=range]{width:100%;margin:14px 0 4px;accent-color:#ffc9e0;height:28px}
     </section>
 
 
-    <p class="note">유성우 날짜는 해마다 하루쯤 달라질 수 있고, 달빛·복사점 높이로 계산한 예상 개수(불빛 적은 곳 기준)예요. 날씨는 Open-Meteo에서 받아 16일 앞까지만 알 수 있어요. 위치와 능선 기록은 내 폰에만 저장돼요. (별똥별 어디 앱 버전 4)</p>
+    <p class="note">유성우 날짜는 해마다 하루쯤 달라질 수 있고, 달빛·복사점 높이로 계산한 예상 개수(불빛 적은 곳 기준)예요. 날씨는 Open-Meteo에서 받아 16일 앞까지만 알 수 있어요. 위치와 능선 기록은 내 폰에만 저장돼요. (별똥별 어디 앱 버전 5)</p>
   </main>
 </div>
 
@@ -358,7 +358,7 @@ input[type=range]{width:100%;margin:14px 0 4px;accent-color:#ffc9e0;height:28px}
       <span class="ar-chip">자북 보정<button type="button" id="declMinus" aria-label="보정 1도 줄이기">&minus;</button><span id="declVal">0°</span><button type="button" id="declPlus" aria-label="보정 1도 늘리기">+</button></span>
     </div>
   </div>
-  <div class="ar-bottom"><div id="satScrub" style="flex-basis:100%;display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;background:rgba(18,13,51,.82);border-radius:16px;padding:6px 10px;pointer-events:auto"><button class="ghost" id="offM" type="button" style="padding:6px 9px">-10분</button><input type="range" id="offR" min="-360" max="720" step="5" value="0" style="flex:1 1 100%;order:-1;min-width:60px;height:28px" aria-label="시간 넘기기"><button class="ghost" id="offP" type="button" style="padding:6px 9px">+10분</button><span id="offLbl" style="min-width:84px;text-align:right;font-size:13px;line-height:1.25">지금</span><button class="ghost" id="offPlay" type="button" style="padding:6px 9px">▶</button><button class="ghost" id="offGo" type="button" style="padding:6px 9px">최적 시각</button></div>
+  <div class="ar-bottom"><div id="satScrub" style="flex-basis:100%;display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;background:rgba(18,13,51,.82);border-radius:16px;padding:6px 10px;pointer-events:auto"><button class="ghost" id="offM" type="button" style="padding:6px 9px">-10분</button><input type="range" id="offR" min="-360" max="720" step="5" value="0" style="flex:1 1 100%;order:-1;min-width:60px;height:28px" aria-label="시간 넘기기"><button class="ghost" id="offP" type="button" style="padding:6px 9px">+10분</button><span id="offLbl" style="min-width:84px;text-align:right;font-size:13px;line-height:1.25">지금</span><button class="ghost" id="offPlay" type="button" style="padding:6px 9px">▶</button><button class="ghost" id="offGo" type="button" style="padding:6px 9px">최적 시각</button><button class="ghost" id="offNow" type="button" style="padding:6px 9px">지금</button></div>
     <button class="ghost" id="arAim" type="button" style="background:rgba(18,13,51,.8)" hidden>달 쪽으로 돌리기</button>
     <button class="ghost" id="satBtn" type="button" style="background:rgba(18,13,51,.8)" hidden>유성우: 끔</button>
     <button class="ghost" id="camBtn" type="button" style="background:rgba(18,13,51,.8)">카메라 켜기</button>
@@ -1296,7 +1296,7 @@ function stlOffUI(){
   const o=STL.off||0, t=stlNow(), live=!STL.base&&o===0; $('offR').value=o;
   $('offLbl').innerHTML=live?'<b>지금</b>':'<b>'+timeOf(t,loc.tz)+'</b><br>'+mdOf(t);
 }
-$('offLbl').onclick=()=>{STL.base=0; stlSetOff(0);};
+$('offLbl').onclick=$('offNow').onclick=()=>{STL.base=0; stlSetOff(0);};
 $('arHud').addEventListener('click',()=>{ if(AR.sat){STL.hudFull=!STL.hudFull; AR.last='';} });
 $('offPlay').onclick=()=>{STL.play=!STL.play; STL.playT=0; $('offPlay').textContent=STL.play?'⏸':'▶';};
 function stlSetOff(m,keep){ if(!keep) STL.play=false, $('offPlay').textContent='▶'; return stlSetOff2(m); }
@@ -1362,7 +1362,7 @@ function stlHud(){
   if(full){
     t+=`<br>추천 시선: <b style="color:#b9ffe9">${dirName(STL.gaze?STL.gaze.az:0)} 위 ${STL.gaze?Math.round(STL.gaze.el):0}°</b> (복사점에서 약 45° 떨어진 높은 하늘)`;
     t+=`<br>${moonTxt(e)}<br><span style="color:#bfe9ff">${wxTxt(e)}</span>`;
-    t+='<br><span style="color:#bfe9ff">별 모양=복사점 · 점선=그날 밤 이동 길 · 시간 글자를 누르면 지금으로</span>';
+    t+='<br><span style="color:#bfe9ff">별 모양=복사점 · 점선=그날 밤 이동 길 · 지금 버튼을 누르면 현재 시각으로</span>';
   } else t+=' <span style="color:#8d86b5">(탭: 자세히)</span>';
   return t;
 }
