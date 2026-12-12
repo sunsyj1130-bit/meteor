@@ -341,7 +341,7 @@ input[type=range]{width:100%;margin:14px 0 4px;accent-color:#ffc9e0;height:28px}
     </section>
 
 
-    <p class="note">유성우 날짜는 해마다 하루쯤 달라질 수 있고, 달빛·복사점 높이로 계산한 예상 개수(불빛 적은 곳 기준)예요. 날씨는 Open-Meteo에서 받아 16일 앞까지만 알 수 있어요. 위치와 능선 기록은 내 폰에만 저장돼요. (별똥별 어디 앱 버전 1)</p>
+    <p class="note">유성우 날짜는 해마다 하루쯤 달라질 수 있고, 달빛·복사점 높이로 계산한 예상 개수(불빛 적은 곳 기준)예요. 날씨는 Open-Meteo에서 받아 16일 앞까지만 알 수 있어요. 위치와 능선 기록은 내 폰에만 저장돼요. (별똥별 어디 앱 버전 2)</p>
   </main>
 </div>
 
@@ -1337,6 +1337,7 @@ function stlDraw(g,B){
   { const tv=enu(tg.az,tg.el), tp=proj(tv,B), pad=46, onS=tp&&tp[0]>pad&&tp[0]<W-pad&&tp[1]>pad+90&&tp[1]<H-pad;
     if(!onS){ const dx=dot(tv,B.r), dy=dot(tv,B.u), ang=Math.atan2(-dy,dx), rx=W/2-34, ry=H/2-150, x=cx+Math.cos(ang)*rx, y=cy+Math.sin(ang)*ry+20;
       g.save(); g.translate(x,y); g.rotate(ang); g.fillStyle='#fff3a0'; g.shadowColor='#fff3a0'; g.shadowBlur=14; g.beginPath(); g.moveTo(16,0); g.lineTo(-10,-14); g.lineTo(-4,0); g.lineTo(-10,14); g.closePath(); g.fill(); g.restore(); } }
+  STL.rel={x:dot(enu(tg.az,tg.el),B.r),y:dot(enu(tg.az,tg.el),B.u),z:dot(enu(tg.az,tg.el),B.f)};
   { const f=B.f; let hv=[f[0],f[1]]; if(Math.hypot(hv[0],hv[1])<0.2) hv=[B.u[0],B.u[1]]; STL.view={az:((Math.atan2(hv[0],hv[1])/rad)%360+360)%360, alt:Math.asin(clampN(f[2],-1,1))/rad}; }
   // 화면 가운데에 걸린 시각 읽기
   let bs=null,bc=-2; for(const q of path){ if(q.alt<-3) continue; const c=dot(enu(q.az,q.alt),B.f); if(c>bc){bc=c;bs=q;} }
@@ -1354,7 +1355,10 @@ function stlHud(){
   const s=MET.find(x=>x.id===e.id), T=stlNow(), rp=radAt(s,T), full=STL.hudFull, rn=Math.round(metRate(s,T,e.pk));
   let t=`<b style="color:#ffe6a8">${e.n}</b> · ${mdOf(e.n0)} 밤 · 가장 잘 보일 때 ${timeOf(e.bt,loc.tz)} · 1시간에 약 ${Math.max(1,Math.round(e.rate))}개`;
   t+=`<br>${sunAltAt(T,loc.lat,loc.lng)>-15?'이 시각은 아직 밝아서 안 보여요':'이 시각 약 '+rn+'개/시간'} · 복사점 ${dirName(rp.az)} 높이 ${Math.round(rp.alt)}°`;
-  if(STL.tgt&&STL.view){ const d=((STL.tgt.az-STL.view.az+540)%360)-180, a=STL.tgt.el-STL.view.alt; t+= (Math.abs(d)<6&&Math.abs(a)<6)?`<br><b style="color:#fff3a0">${STL.tgt.t} 정면!</b>`:`<br>${STL.tgt.t}: <b style="color:#fff3a0">${d>=0?'오른쪽':'왼쪽'} ${Math.abs(Math.round(d))}°, ${a>=0?'위':'아래'} ${Math.abs(Math.round(a))}°</b>`; }
+  if(STL.tgt&&STL.rel){ const R=STL.rel, ang=Math.round(Math.acos(clampN(R.z,-1,1))/rad);
+    if(ang<6) t+=`<br><b style="color:#fff3a0">${STL.tgt.t} 정면!</b>`;
+    else if(R.z<=0) t+=`<br>${STL.tgt.t}: <b style="color:#fff3a0">뒤쪽이에요 · 몸을 돌려 보세요</b>`;
+    else { const d=Math.round(Math.atan2(R.x,R.z)/rad), a=Math.round(Math.atan2(R.y,R.z)/rad); t+=`<br>${STL.tgt.t}: <b style="color:#fff3a0">${d>=0?'오른쪽':'왼쪽'} ${Math.abs(d)}°, ${a>=0?'위':'아래'} ${Math.abs(a)}°</b> (약 ${ang}° 떨어짐)`; } }
   if(full){
     t+=`<br>추천 시선: <b style="color:#b9ffe9">${dirName(STL.gaze?STL.gaze.az:0)} 위 ${STL.gaze?Math.round(STL.gaze.el):0}°</b> (복사점에서 약 45° 떨어진 높은 하늘)`;
     t+=`<br>${moonTxt(e)}<br><span style="color:#bfe9ff">${wxTxt(e)}</span>`;
