@@ -341,7 +341,7 @@ input[type=range]{width:100%;margin:14px 0 4px;accent-color:#ffc9e0;height:28px}
     </section>
 
 
-    <p class="note">유성우 날짜는 해마다 하루쯤 달라질 수 있고, 달빛·복사점 높이로 계산한 예상 개수(불빛 적은 곳 기준)예요. 날씨는 Open-Meteo에서 받아 16일 앞까지만 알 수 있어요. 위치와 능선 기록은 내 폰에만 저장돼요. (별똥별 어디 앱 버전 5)</p>
+    <p class="note">유성우 날짜는 해마다 하루쯤 달라질 수 있고, 달빛·복사점 높이로 계산한 예상 개수(불빛 적은 곳 기준)예요. 날씨는 Open-Meteo에서 받아 16일 앞까지만 알 수 있어요. 위치와 능선 기록은 내 폰에만 저장돼요. (별똥별 어디 앱 버전 6)</p>
   </main>
 </div>
 
@@ -356,6 +356,7 @@ input[type=range]{width:100%;margin:14px 0 4px;accent-color:#ffc9e0;height:28px}
     <div class="ar-tools">
       <span class="ar-chip" id="arStatus">센서 확인 중</span>
       <span class="ar-chip">자북 보정<button type="button" id="declMinus" aria-label="보정 1도 줄이기">&minus;</button><span id="declVal">0°</span><button type="button" id="declPlus" aria-label="보정 1도 늘리기">+</button></span>
+      <span class="ar-chip" id="fovChip" hidden>화각<button type="button" id="fovMinus" aria-label="화각 좁게">&minus;</button><span id="fovVal">70°</span><button type="button" id="fovPlus" aria-label="화각 넓게">+</button></span>
     </div>
   </div>
   <div class="ar-bottom"><div id="satScrub" style="flex-basis:100%;display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;background:rgba(18,13,51,.82);border-radius:16px;padding:6px 10px;pointer-events:auto"><button class="ghost" id="offM" type="button" style="padding:6px 9px">-10분</button><input type="range" id="offR" min="-360" max="720" step="5" value="0" style="flex:1 1 100%;order:-1;min-width:60px;height:28px" aria-label="시간 넘기기"><button class="ghost" id="offP" type="button" style="padding:6px 9px">+10분</button><span id="offLbl" style="min-width:84px;text-align:right;font-size:13px;line-height:1.25">지금</span><button class="ghost" id="offPlay" type="button" style="padding:6px 9px">▶</button><button class="ghost" id="offGo" type="button" style="padding:6px 9px">최적 시각</button><button class="ghost" id="offNow" type="button" style="padding:6px 9px">지금</button></div>
@@ -815,6 +816,7 @@ function blend(o,n,k){
   return {f,r,u:cross(r,f)};
 }
 const AR={on:false,sensor:false,absSeen:false,yaw:180,pitch:25,b:basisYP(180,25),decl:0,W:0,H:0,f:300,m:null,mt:-1e9,tt:-1e9,trail:[],near:false,stars:[],last:''};
+AR.L=70; try{const l=parseFloat(localStorage.getItem('cam-fov')); if(isFinite(l)&&l>=40&&l<=100) AR.L=l;}catch(e){}
 AR.stars=Array.from({length:170},()=>[Math.random()*360,Math.asin(Math.random())/rad,Math.random()*6.28]);
 
 function onOrient(e){
@@ -834,7 +836,7 @@ function sizeAR(){
   const c=$('arCv'),dpr=Math.min(devicePixelRatio||1,2);
   AR.W=innerWidth; AR.H=innerHeight; c.width=AR.W*dpr; c.height=AR.H*dpr;
   c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
-  AR.f=(AR.W/2)/Math.tan(31*rad);
+  AR.f=(SKY.cam?Math.max(AR.W,AR.H)/2/Math.tan((AR.L||70)/2*rad):(AR.W/2)/Math.tan(31*rad));
 }
 let sensorBound=false;
 function bindSensors(){
@@ -873,6 +875,8 @@ function openAR(sat){
 function closeAR(){recStop(); camOff(); AR.on=false; $('ar').hidden=true; $('arBtn').focus();}
 $('arBtn').onclick=()=>openAR(false); $('arClose').onclick=closeAR;
 $('arAim').onclick=()=>{ if(AR.sat&&STL.tgt){ AR.yaw=STL.tgt.az; AR.pitch=clamp(STL.tgt.el,-10,70); AR.b=basisYP(AR.yaw,AR.pitch); } else aimAtTarget(); };
+$('fovMinus').onclick=()=>{AR.L=Math.max(40,AR.L-2); $('fovVal').textContent=AR.L+'°'; sizeAR(); try{localStorage.setItem('cam-fov',AR.L);}catch(e){}};
+$('fovPlus').onclick=()=>{AR.L=Math.min(100,AR.L+2); $('fovVal').textContent=AR.L+'°'; sizeAR(); try{localStorage.setItem('cam-fov',AR.L);}catch(e){}};
 $('declMinus').onclick=()=>{AR.decl-=1; $('declVal').textContent=AR.decl+'°';};
 $('declPlus').onclick=()=>{AR.decl+=1; $('declVal').textContent=AR.decl+'°';};
 addEventListener('resize',()=>{if(AR.on) sizeAR();});
@@ -1138,14 +1142,14 @@ function renderSky(){
 async function camOn(){
   if(SKY.cam) return;
   try{
-    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
     SKY.stream=st; SKY.cam=true; const v=$('arVid'); v.srcObject=st; v.hidden=false; try{await v.play();}catch(e){}
-    $('camBtn').textContent='카메라 끄기'; $('nightBtn').hidden=false; applyNight();
+    $('camBtn').textContent='카메라 끄기'; $('nightBtn').hidden=false; applyNight(); $('fovChip').hidden=false; $('fovVal').textContent=AR.L+'°'; sizeAR();
   }catch(e){toast('카메라를 켤 수 없어요. 카메라 권한을 허용해 주세요.');}
 }
 function camOff(){
   if(SKY.stream){SKY.stream.getTracks().forEach(t=>t.stop());} SKY.stream=null; SKY.cam=false;
-  const v=$('arVid'); v.srcObject=null; v.hidden=true; $('camBtn').textContent='카메라 켜기'; $('nightBtn').hidden=true; $('arVid').style.filter='';
+  const v=$('arVid'); v.srcObject=null; v.hidden=true; $('camBtn').textContent='카메라 켜기'; $('nightBtn').hidden=true; $('arVid').style.filter=''; $('fovChip').hidden=true; sizeAR();
 }
 $('simpleBtn').onclick=()=>{AR.simple=!AR.simple; $('simpleBtn').textContent='간단 보기: '+(AR.simple?'켬':'끔'); toast(AR.simple?'수평선과 기록한 능선만 보여요.':'다시 모두 보여줘요.');};
 const NIGHT={lv:0,names:['끔','밝게','아주 밝게'],f:['','brightness(2.2) contrast(1.12) saturate(.85)','brightness(3.8) contrast(1.25) saturate(.7)']};
